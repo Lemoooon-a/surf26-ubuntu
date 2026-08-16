@@ -16,3 +16,11 @@
 项目已包含从 RealSense 采集、YOLO 实例分割到相机坐标 XYZ 计算的完整视觉链路。
 实时测量和机器人 TCP 接口的启动说明见
 [`06_depth_localization/README.md`](06_depth_localization/README.md)。
+
+## 版本管理
+
+源代码使用 Git 进行版本管理，并托管在：
+[GitHub - haor-c/surf26-vision](https://github.com/haor-c/surf26-vision)
+
+模型权重、训练输出、原始数据、虚拟环境和交付压缩包不直接提交到 Git 仓库。
+可运行模型和完整交付包通过 GitHub Release 单独发布。
