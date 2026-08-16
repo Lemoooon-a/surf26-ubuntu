@@ -1,0 +1,50 @@
+{
+  "camera": {
+    "serial_number": "941322072692",
+    "color_width": 1280,
+    "color_height": 720,
+    "color_fps": 30,
+    "depth_width": 848,
+    "depth_height": 480,
+    "depth_fps": 30
+  },
+  "preview": {
+    "panel_width": 640,
+    "panel_height": 360,
+    "depth_min_m": 0.2,
+    "depth_max_m": 1.5
+  },
+  "capture": {
+    "warmup_frames": 30,
+    "jpeg_quality": 95,
+    "png_compression": 3,
+    "center_patch_radius": 5,
+    "blur_warning_threshold": 80.0,
+    "minimum_valid_depth_ratio": 0.6,
+    "auto_capture_interval_seconds": 2.0
+  },
+  "color_hough": {
+    "white_max_saturation": 70,
+    "white_min_value": 165,
+    "white_min_lab_lightness": 180,
+    "white_max_lab_chroma": 32.0,
+    "morphology_kernel_pixels": 7,
+    "hough_dp": 1.2,
+    "minimum_center_distance_pixels": 36,
+    "hough_canny_threshold": 100.0,
+    "hough_accumulator_threshold": 30.0,
+    "minimum_radius_pixels": 18,
+    "maximum_radius_pixels": 180,
+    "minimum_foreground_occupancy": 0.65,
+    "surrounding_annulus_outer_ratio": 1.4,
+    "minimum_surrounding_background_ratio": 0.75,
+    "maximum_connected_component_circle_area_ratio": 6.0,
+    "depth_circle_inner_ratio": 0.85,
+    "minimum_depth_m": 0.15,
+    "maximum_depth_m": 1.5,
+    "minimum_valid_depth_pixels": 80,
+    "outlier_mad_scale": 3.5,
+    "minimum_outlier_threshold_m": 0.008,
+    "trim_fraction": 0.1
+  }
+}

@@ -1,0 +1,8 @@
+# Single-session split: use for development, not final generalization claims.
+path: .
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: mushroom

@@ -1,0 +1,68 @@
+# Python virtual environments and caches
+**/.venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# IDE files
+.vscode/
+.idea/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.jsonl
+
+# Secrets and local environment configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# RealSense captures
+01_realsense_connection/output/color/*
+01_realsense_connection/output/depth/*
+01_realsense_connection/output/depth_visual/*
+01_realsense_connection/output/metadata/*
+!01_realsense_connection/output/**/.gitkeep
+
+# YOLO runtime output and downloaded weights
+02_yolo_realtime/output/*
+!02_yolo_realtime/output/.gitkeep
+02_yolo_realtime/models/*.pt
+
+# Raw dataset sessions
+03_dataset_collection/data/sessions/
+
+# Annotation images and imported archives
+04_annotation_dataset/incoming/
+04_annotation_dataset/datasets/*/images/
+
+# Training runs, checkpoints and evaluation output
+05_model_training/runs/
+
+# Depth-localization generated results
+06_depth_localization/outputs/*
+!06_depth_localization/outputs/.gitkeep
+
+# Generated delivery packages
+delivery/
+
+# Model weights and archives
+*.pt
+*.pth
+*.onnx
+*.engine
+*.zip
+*.7z
+*.rar
+
+# Node dependencies and generated frontend caches
+**/node_modules/
+**/.vite/
+# Generated annotation reports and caches
+04_annotation_dataset/datasets/*/reports/
+*.cache
