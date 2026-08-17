@@ -207,7 +207,9 @@ YOLO 彩色识别画面和对齐深度图，`/health` 用于检查视频服务�
 & .\02_yolo_realtime\.venv\Scripts\python.exe `
   .\06_depth_localization\scripts\03_vision_tcp_server.py `
   --host 0.0.0.0 `
-  --port 9000
+  --port 9000 `
+  --min-diameter-mm 42 `
+  --max-diameter-mm 52
 ```
 
 启动后可直接访问：
@@ -227,6 +229,53 @@ YOLO 彩色识别画面和对齐深度图，`/health` 用于检查视频服务�
 & .\02_yolo_realtime\.venv\Scripts\python.exe `
   .\06_depth_localization\scripts\03_vision_tcp_server.py `
   --serial=
+```
+
+TCP Server 会按几何模块测得的菌盖三维最长平面直径筛选并分类目标。使用
+`--min-diameter-mm` 设置可返回的最小直径，使用 `--normal-max-diameter-mm`
+设置普通尺寸上限。为兼容以前的启动命令，`--max-diameter-mm` 仍可作为
+`--normal-max-diameter-mm` 的别名。当前项目规格默认为 `42-52 mm`：
+
+```powershell
+& .\02_yolo_realtime\.venv\Scripts\python.exe `
+  .\06_depth_localization\scripts\03_vision_tcp_server.py `
+  --host 0.0.0.0 `
+  --port 9000 `
+  --min-diameter-mm 42 `
+  --normal-max-diameter-mm 52
+```
+
+新版 Vision Gateway Protocol v1 的尺寸规则为：
+
+- `D < 42 mm`：不进入候选集合；只有过小目标时返回
+  `no_target/below_minimum_size`；
+- `42 mm <= D <= 52 mm`：返回 `target_detection`，并包含
+  `size_class: "normal"`；
+- `D > 52 mm`：仍进入候选集合并返回 `target_detection`，同时包含
+  `size_class: "oversized"`。
+
+普通和过大目标使用同一个候选集合，继续按置信度优先、同置信度时距离更近优先的
+规则选择。后端不会根据数值直径再次分类。几何有效但没有可靠直径时返回
+`no_target/no_target_with_valid_diameter`。为兼容旧启动命令，程序仍接受
+`--no-diameter-filter`，但新版协议要求始终拒绝过小目标，因此该选项会被忽略。
+预览画面会显示 `D=... mm`，并标记
+`BELOW_MINIMUM`、`NORMAL` 或 `OVERSIZED`。
+
+合规的目标响应示例（直径数值仅显示在预览和日志，不额外加入 TCP 协议）：
+
+```json
+{
+  "protocol_version": 1,
+  "type": "target_detection",
+  "request_id": "capture-000001",
+  "frame_id": "camera_color_optical_frame",
+  "timestamp": 1786060800.125,
+  "target_id": null,
+  "confidence": 0.95,
+  "position_mm": {"x": 12.4, "y": -35.1, "z": 428.7},
+  "orientation": null,
+  "size_class": "normal"
+}
 ```
 
 在服务端持续显示实时分割画面、中心点和 XYZ，同时把接收方请求对应的完整检测结果
@@ -254,15 +303,15 @@ YOLO 彩色识别画面和对齐深度图，`/health` 用于检查视频服务�
 VITE_VISION_STREAM_BASE_URL=http://172.20.10.10:9100
 ```
 
-服务只返回几何测量状态为 `OK` 的目标。存在多个有效目标时选择置信度最高的一个；
+服务只返回几何测量状态为 `OK`、具有可靠直径且不低于最小尺寸的目标。存在多个普通或过大有效目标时选择置信度最高的一个；
 没有检测实例时返回 `no_target/no_mushroom_detected`，只有低质量或几何失败实例时返回
 `no_target/no_target_with_valid_geometry`。当前流程没有跨帧稳定跟踪，因此
 `target_detection.target_id` 返回 `null`，`orientation` 也暂时返回 `null`。
 
-启动服务后，在项目上一级目录用交付客户端验收：
+启动服务后，在项目根目录用随本模块保存的新版协议客户端验收：
 
 ```powershell
-python .\vision_interface_kit\mock_robot_client.py `
+python .\06_depth_localization\vision_interface_kit\mock_robot_client.py `
   --host 127.0.0.1 `
   --port 9000 `
   --timeout 10.0

@@ -10,12 +10,14 @@
 4. `04_annotation_dataset`：标注、检查并划分训练/验证/测试集。
 5. `05_model_training`：训练、验证并保存 YOLO26s-seg 模型。
 6. `06_depth_localization`：用分割掩膜和 RealSense 深度计算相机坐标系 XYZ。
+7. `07_web_frontend`：机器人控制网页、视觉 MJPEG 画面和尺寸分类状态。
 
 ## 当前能力
 
 项目已包含从 RealSense 采集、YOLO 实例分割到相机坐标 XYZ 计算的完整视觉链路。
 实时测量和机器人 TCP 接口的启动说明见
 [`06_depth_localization/README.md`](06_depth_localization/README.md)。
+网页配置、构建和启动说明见 [`07_web_frontend/README.md`](07_web_frontend/README.md)。
 
 ## 版本管理
 
