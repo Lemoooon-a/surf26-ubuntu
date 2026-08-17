@@ -54,6 +54,8 @@ MJPEG_BOUNDARY = "frame"
 DEFAULT_STREAM_HOST = "127.0.0.1"
 DEFAULT_STREAM_PORT = 9100
 DEFAULT_STREAM_JPEG_QUALITY = 80
+DEFAULT_MINIMUM_DIAMETER_MM = 42.0
+DEFAULT_NORMAL_MAXIMUM_DIAMETER_MM = 52.0
 
 LOGGER = logging.getLogger("vision_tcp_server")
 
@@ -148,7 +150,15 @@ class TargetDetection:
     x_mm: float
     y_mm: float
     z_mm: float
+    size_class: str
     source_instance_id: int | None = None
+    diameter_mm: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.size_class not in {"normal", "oversized"}:
+            raise ValueError(
+                "TargetDetection.size_class must be 'normal' or 'oversized'"
+            )
 
 
 @dataclass(frozen=True)
@@ -190,6 +200,8 @@ class RealSenseVisionBackend:
         frame_timeout_seconds: float,
         display: bool,
         log_detections: bool,
+        minimum_diameter_mm: float | None = None,
+        normal_maximum_diameter_mm: float = DEFAULT_NORMAL_MAXIMUM_DIAMETER_MM,
         stream_buffer: MJPEGFrameBuffer | None = None,
         stream_jpeg_quality: int = DEFAULT_STREAM_JPEG_QUALITY,
     ) -> None:
@@ -203,6 +215,8 @@ class RealSenseVisionBackend:
         self.frame_timeout_ms = max(1, round(frame_timeout_seconds * 1000.0))
         self.display = display
         self.log_detections = log_detections
+        self.minimum_diameter_mm = minimum_diameter_mm
+        self.normal_maximum_diameter_mm = normal_maximum_diameter_mm
         self.stream_buffer = stream_buffer
         self.stream_jpeg_quality = stream_jpeg_quality
 
@@ -350,6 +364,17 @@ class RealSenseVisionBackend:
                 "MJPEG frame publishing enabled; inference runs while web "
                 "clients are connected"
             )
+        minimum_label = (
+            f"{self.minimum_diameter_mm:.1f}"
+            if self.minimum_diameter_mm is not None
+            else "disabled"
+        )
+        LOGGER.info(
+            "Target size policy: minimum=%s mm, normal_maximum=%.1f mm; "
+            "larger targets are returned as oversized",
+            minimum_label,
+            self.normal_maximum_diameter_mm,
+        )
 
     def capture(self) -> CaptureOutcome:
         outcome, color_image, depth_image, instances, frame_number = (
@@ -459,6 +484,8 @@ class RealSenseVisionBackend:
             instances=instances,
             capture_timestamp=capture_timestamp,
             frame_number=frame_number,
+            minimum_diameter_mm=self.minimum_diameter_mm,
+            normal_maximum_diameter_mm=self.normal_maximum_diameter_mm,
         )
         return outcome, color_image, depth_image, instances, frame_number
 
@@ -522,12 +549,20 @@ class RealSenseVisionBackend:
             if detection.confidence is not None
             else "null"
         )
+        diameter = (
+            f"{detection.diameter_mm:.1f}"
+            if detection.diameter_mm is not None
+            else "null"
+        )
         LOGGER.info(
-            "Detection frame=%s instance=%s confidence=%s "
+            "Detection frame=%s instance=%s confidence=%s diameter_mm=%s "
+            "size_class=%s "
             "position_mm=(x=%.1f, y=%.1f, z=%.1f)",
             frame_number,
             detection.source_instance_id,
             confidence,
+            diameter,
+            detection.size_class,
             detection.x_mm,
             detection.y_mm,
             detection.z_mm,
@@ -571,8 +606,18 @@ class RealSenseVisionBackend:
             status = str(measurement.get("status", "UNKNOWN"))
             instance_id = int(instance["instance_id"])
             selected = selected_id == instance_id
+            diameter_mm = measurement_diameter_mm(measurement)
+            diameter_state = classify_diameter_mm(
+                diameter_mm,
+                self.minimum_diameter_mm,
+                self.normal_maximum_diameter_mm,
+            )
             if selected:
                 color = (0, 255, 0)
+            elif diameter_state == "below_minimum":
+                color = (0, 80, 255)
+            elif diameter_state == "oversized":
+                color = (255, 80, 220)
             elif status == "OK":
                 color = (0, 200, 255)
             else:
@@ -595,6 +640,11 @@ class RealSenseVisionBackend:
                 f"conf={confidence:.2f} {status}"
             )
             lines = [first_line]
+            if diameter_mm is not None:
+                diameter_line = (
+                    f"D={diameter_mm:.1f} mm {diameter_state.upper()}"
+                )
+                lines.append(diameter_line)
             surface = measurement.get("surface")
             if status == "OK" and isinstance(surface, dict):
                 xyz = surface.get("center_xyz_m")
@@ -667,6 +717,9 @@ class RealSenseVisionBackend:
                 f"SELECTED XYZ=({detection.x_mm:+.1f}, "
                 f"{detection.y_mm:+.1f}, {detection.z_mm:.1f}) mm"
             )
+            if detection.diameter_mm is not None:
+                summary += f" D={detection.diameter_mm:.1f} mm"
+            summary += f" {detection.size_class.upper()}"
             summary_color = (0, 255, 0)
         cv2.putText(
             annotated,
@@ -810,12 +863,20 @@ def select_capture_outcome(
     instances: list[dict[str, Any]],
     capture_timestamp: float,
     frame_number: int,
+    minimum_diameter_mm: float | None = DEFAULT_MINIMUM_DIAMETER_MM,
+    normal_maximum_diameter_mm: float = DEFAULT_NORMAL_MAXIMUM_DIAMETER_MM,
 ) -> CaptureOutcome:
-    """Select the highest-confidence target with robot-safe geometry."""
+    """Select a protocol-compliant target from normal and oversized candidates."""
     if not instances:
         return CaptureOutcome(detection=None, reason="no_mushroom_detected")
 
+    validate_size_thresholds(
+        minimum_diameter_mm,
+        normal_maximum_diameter_mm,
+    )
     candidates: list[TargetDetection] = []
+    valid_geometry_found = False
+    below_minimum_found = False
     for instance in instances:
         measurement = instance.get("measurement")
         if not isinstance(measurement, dict) or measurement.get("status") != "OK":
@@ -830,6 +891,19 @@ def select_capture_outcome(
             continue
         x_m, y_m, z_m = (float(value) for value in xyz)
         if z_m <= 0.0:
+            continue
+        valid_geometry_found = True
+
+        diameter_mm = measurement_diameter_mm(measurement)
+        diameter_state = classify_diameter_mm(
+            diameter_mm,
+            minimum_diameter_mm,
+            normal_maximum_diameter_mm,
+        )
+        if diameter_state == "below_minimum":
+            below_minimum_found = True
+            continue
+        if diameter_state == "unavailable":
             continue
 
         confidence_value = instance.get("confidence")
@@ -848,6 +922,8 @@ def select_capture_outcome(
                 x_mm=x_m * 1000.0,
                 y_mm=y_m * 1000.0,
                 z_mm=z_m * 1000.0,
+                size_class=diameter_state,
+                diameter_mm=diameter_mm,
                 source_instance_id=(
                     int(instance["instance_id"])
                     if _is_finite_number(instance.get("instance_id"))
@@ -857,6 +933,16 @@ def select_capture_outcome(
         )
 
     if not candidates:
+        if below_minimum_found:
+            return CaptureOutcome(
+                detection=None,
+                reason="below_minimum_size",
+            )
+        if valid_geometry_found:
+            return CaptureOutcome(
+                detection=None,
+                reason="no_target_with_valid_diameter",
+            )
         return CaptureOutcome(
             detection=None,
             reason="no_target_with_valid_geometry",
@@ -872,6 +958,51 @@ def select_capture_outcome(
     )
     LOGGER.debug("Selected target from RealSense frame %s", frame_number)
     return CaptureOutcome(detection=selected)
+
+
+def validate_size_thresholds(
+    minimum_diameter_mm: float | None,
+    normal_maximum_diameter_mm: float,
+) -> None:
+    for name, value in (
+        ("minimum diameter", minimum_diameter_mm),
+        ("normal maximum diameter", normal_maximum_diameter_mm),
+    ):
+        if value is not None and (
+            not _is_finite_number(value) or float(value) <= 0.0
+        ):
+            raise ValueError(f"{name} must be a positive finite number")
+    if (
+        minimum_diameter_mm is not None
+        and minimum_diameter_mm > normal_maximum_diameter_mm
+    ):
+        raise ValueError(
+            "minimum diameter must not exceed normal maximum diameter"
+        )
+
+
+def measurement_diameter_mm(measurement: dict[str, Any]) -> float | None:
+    diameter = measurement.get("diameter")
+    if not isinstance(diameter, dict):
+        return None
+    diameter_m = diameter.get("diameter_m")
+    if not _is_finite_number(diameter_m) or float(diameter_m) <= 0.0:
+        return None
+    return float(diameter_m) * 1000.0
+
+
+def classify_diameter_mm(
+    diameter_mm: float | None,
+    minimum_diameter_mm: float | None,
+    normal_maximum_diameter_mm: float,
+) -> str:
+    if diameter_mm is None:
+        return "unavailable"
+    if minimum_diameter_mm is not None and diameter_mm < minimum_diameter_mm:
+        return "below_minimum"
+    if diameter_mm > normal_maximum_diameter_mm:
+        return "oversized"
+    return "normal"
 
 
 def _is_finite_number(value: object) -> bool:
@@ -974,6 +1105,7 @@ def make_target_response(
             "z": detection.z_mm,
         },
         "orientation": None,
+        "size_class": detection.size_class,
     }
 
 
@@ -1337,6 +1469,37 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--imgsz", type=int, default=640)
     parser.add_argument("--conf", type=float, default=0.5)
     parser.add_argument(
+        "--min-diameter-mm",
+        type=float,
+        default=DEFAULT_MINIMUM_DIAMETER_MM,
+        help=(
+            "Only return targets whose measured longest planar diameter is "
+            f"at least this value in millimetres (default: "
+            f"{DEFAULT_MINIMUM_DIAMETER_MM:g})"
+        ),
+    )
+    parser.add_argument(
+        "--normal-max-diameter-mm",
+        "--max-diameter-mm",
+        dest="normal_max_diameter_mm",
+        type=float,
+        default=DEFAULT_NORMAL_MAXIMUM_DIAMETER_MM,
+        help=(
+            "Largest measured diameter classified as normal; larger targets "
+            "are returned as oversized (default: "
+            f"{DEFAULT_NORMAL_MAXIMUM_DIAMETER_MM:g}). "
+            "--max-diameter-mm is retained as a compatible alias"
+        ),
+    )
+    parser.add_argument(
+        "--no-diameter-filter",
+        action="store_true",
+        help=(
+            "Deprecated compatibility option retained for old commands; "
+            "the protocol size policy remains enabled"
+        ),
+    )
+    parser.add_argument(
         "--device",
         default="auto",
         help="'auto', 'cpu' or a CUDA device such as '0'",
@@ -1372,12 +1535,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--display",
         action="store_true",
-        help="Continuously show live inference with masks and XYZ",
+        help="Continuously show live inference with masks, XYZ and diameter",
     )
     parser.add_argument(
         "--log-detections",
         action="store_true",
-        help="Log confidence and position_mm for every capture result",
+        help="Log confidence, diameter_mm and position_mm for every result",
     )
     parser.add_argument(
         "--max-requests",
@@ -1411,6 +1574,13 @@ def validate_arguments(args: argparse.Namespace) -> None:
         raise ValueError("--imgsz must be positive")
     if not math.isfinite(args.conf) or not 0.0 <= args.conf <= 1.0:
         raise ValueError("--conf must be between 0 and 1")
+    try:
+        validate_size_thresholds(
+            args.min_diameter_mm,
+            args.normal_max_diameter_mm,
+        )
+    except ValueError as exc:
+        raise ValueError(f"invalid size thresholds: {exc}") from exc
     if args.warmup_frames < 0:
         raise ValueError("--warmup-frames must be zero or positive")
     if not math.isfinite(args.frame_timeout) or args.frame_timeout <= 0:
@@ -1432,6 +1602,12 @@ def main() -> int:
     try:
         validate_arguments(args)
         stream_buffer = None if args.no_stream else MJPEGFrameBuffer()
+        minimum_diameter_mm = args.min_diameter_mm
+        if args.no_diameter_filter:
+            LOGGER.warning(
+                "--no-diameter-filter is deprecated and ignored because the "
+                "new protocol requires below-minimum targets to be rejected"
+            )
         backend = RealSenseVisionBackend(
             weights_path=args.weights,
             geometry_config_path=args.config,
@@ -1443,6 +1619,8 @@ def main() -> int:
             frame_timeout_seconds=args.frame_timeout,
             display=args.display,
             log_detections=args.log_detections,
+            minimum_diameter_mm=minimum_diameter_mm,
+            normal_maximum_diameter_mm=args.normal_max_diameter_mm,
             stream_buffer=stream_buffer,
             stream_jpeg_quality=args.stream_jpeg_quality,
         )

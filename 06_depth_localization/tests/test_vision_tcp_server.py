@@ -102,13 +102,17 @@ class VisionTCPServerTests(unittest.TestCase):
                 x_mm=12.4,
                 y_mm=-35.1,
                 z_mm=428.7,
+                size_class="oversized",
                 source_instance_id=2,
+                diameter_mm=55.4,
             )
         )
         with self.assertLogs(server_module.LOGGER, level="INFO") as captured:
             backend._log_outcome(outcome, frame_number=42)
         message = captured.output[0]
         self.assertIn("confidence=0.950", message)
+        self.assertIn("diameter_mm=55.4", message)
+        self.assertIn("size_class=oversized", message)
         self.assertIn("position_mm=(x=12.4, y=-35.1, z=428.7)", message)
 
     def test_serial_option_accepts_no_value_for_powershell(self) -> None:
@@ -124,6 +128,30 @@ class VisionTCPServerTests(unittest.TestCase):
         self.assertFalse(defaults.log_detections)
         self.assertTrue(enabled.display)
         self.assertTrue(enabled.log_detections)
+
+    def test_size_thresholds_default_to_42_to_52_mm_and_are_validated(self) -> None:
+        defaults = server_module.build_parser().parse_args([])
+        filtered = server_module.build_parser().parse_args(
+            ["--min-diameter-mm", "42", "--max-diameter-mm", "80"]
+        )
+        self.assertEqual(defaults.min_diameter_mm, 42.0)
+        self.assertEqual(defaults.normal_max_diameter_mm, 52.0)
+        self.assertFalse(defaults.no_diameter_filter)
+        self.assertEqual(filtered.min_diameter_mm, 42.0)
+        self.assertEqual(filtered.normal_max_diameter_mm, 80.0)
+        server_module.validate_arguments(filtered)
+
+        invalid = server_module.build_parser().parse_args(
+            ["--min-diameter-mm", "80", "--max-diameter-mm", "40"]
+        )
+        with self.assertRaisesRegex(ValueError, "minimum diameter"):
+            server_module.validate_arguments(invalid)
+
+        explicit_name = server_module.build_parser().parse_args(
+            ["--normal-max-diameter-mm", "55"]
+        )
+        self.assertEqual(explicit_name.normal_max_diameter_mm, 55.0)
+        server_module.validate_arguments(explicit_name)
 
     def test_mjpeg_stream_is_enabled_on_port_9100_by_default(self) -> None:
         defaults = server_module.build_parser().parse_args([])
@@ -188,6 +216,18 @@ class VisionTCPServerTests(unittest.TestCase):
         with self.assertRaises(server_module.ProtocolError):
             server_module.validate_capture_request(request)
 
+    def test_target_detection_rejects_invalid_size_class(self) -> None:
+        with self.assertRaisesRegex(ValueError, "size_class"):
+            server_module.TargetDetection(
+                timestamp=1786060800.25,
+                target_id=None,
+                confidence=0.95,
+                x_mm=12.4,
+                y_mm=-35.1,
+                z_mm=428.7,
+                size_class="too_large",
+            )
+
     def test_selects_highest_confidence_valid_geometry(self) -> None:
         instances = [
             {
@@ -201,6 +241,7 @@ class VisionTCPServerTests(unittest.TestCase):
                 "measurement": {
                     "status": "OK",
                     "surface": {"center_xyz_m": [0.01, -0.02, 0.40]},
+                    "diameter": {"diameter_m": 0.045},
                 },
             },
             {
@@ -209,6 +250,7 @@ class VisionTCPServerTests(unittest.TestCase):
                 "measurement": {
                     "status": "OK",
                     "surface": {"center_xyz_m": [0.03, 0.04, 0.50]},
+                    "diameter": {"diameter_m": 0.046},
                 },
             },
         ]
@@ -220,6 +262,7 @@ class VisionTCPServerTests(unittest.TestCase):
         self.assertIsNotNone(outcome.detection)
         self.assertEqual(outcome.detection.confidence, 0.91)
         self.assertEqual(outcome.detection.target_id, None)
+        self.assertEqual(outcome.detection.size_class, "normal")
         self.assertEqual(outcome.detection.source_instance_id, 3)
         self.assertAlmostEqual(outcome.detection.x_mm, 30.0)
         self.assertAlmostEqual(outcome.detection.y_mm, 40.0)
@@ -244,6 +287,124 @@ class VisionTCPServerTests(unittest.TestCase):
         self.assertEqual(empty.reason, "no_mushroom_detected")
         self.assertEqual(invalid.reason, "no_target_with_valid_geometry")
 
+    def test_normal_and_oversized_share_the_same_candidate_ranking(self) -> None:
+        instances = [
+            {
+                "instance_id": 1,
+                "confidence": 0.99,
+                "measurement": {
+                    "status": "OK",
+                    "surface": {"center_xyz_m": [0.01, 0.01, 0.40]},
+                    "diameter": {"diameter_m": 0.030},
+                },
+            },
+            {
+                "instance_id": 2,
+                "confidence": 0.72,
+                "measurement": {
+                    "status": "OK",
+                    "surface": {"center_xyz_m": [0.02, 0.02, 0.45]},
+                    "diameter": {"diameter_m": 0.060},
+                },
+            },
+            {
+                "instance_id": 3,
+                "confidence": 0.95,
+                "measurement": {
+                    "status": "OK",
+                    "surface": {"center_xyz_m": [0.03, 0.03, 0.50]},
+                    "diameter": {"diameter_m": 0.090},
+                },
+            },
+        ]
+        outcome = server_module.select_capture_outcome(
+            instances=instances,
+            capture_timestamp=1786060800.25,
+            frame_number=42,
+            minimum_diameter_mm=42.0,
+            normal_maximum_diameter_mm=52.0,
+        )
+        self.assertIsNotNone(outcome.detection)
+        self.assertEqual(outcome.detection.source_instance_id, 3)
+        self.assertAlmostEqual(outcome.detection.diameter_mm, 90.0)
+        self.assertEqual(outcome.detection.size_class, "oversized")
+
+    def test_size_class_includes_exact_normal_boundary_values(self) -> None:
+        for diameter_m in (0.042, 0.052):
+            with self.subTest(diameter_m=diameter_m):
+                outcome = server_module.select_capture_outcome(
+                    instances=[
+                        {
+                            "instance_id": 1,
+                            "confidence": 0.90,
+                            "measurement": {
+                                "status": "OK",
+                                "surface": {
+                                    "center_xyz_m": [0.01, 0.01, 0.40]
+                                },
+                                "diameter": {"diameter_m": diameter_m},
+                            },
+                        }
+                    ],
+                    capture_timestamp=1786060800.25,
+                    frame_number=42,
+                    minimum_diameter_mm=42.0,
+                    normal_maximum_diameter_mm=52.0,
+                )
+                self.assertIsNotNone(outcome.detection)
+                self.assertEqual(outcome.detection.size_class, "normal")
+
+    def test_below_minimum_targets_return_recommended_no_target_reason(self) -> None:
+        instances = [
+            {
+                "instance_id": 1,
+                "confidence": 0.90,
+                "measurement": {
+                    "status": "OK",
+                    "surface": {"center_xyz_m": [0.01, 0.01, 0.40]},
+                    "diameter": {"diameter_m": 0.030},
+                },
+            },
+            {
+                "instance_id": 2,
+                "confidence": 0.80,
+                "measurement": {
+                    "status": "OK",
+                    "surface": {"center_xyz_m": [0.02, 0.02, 0.45]},
+                    "diameter": {"diameter_m": 0.041},
+                },
+            },
+        ]
+        outcome = server_module.select_capture_outcome(
+            instances=instances,
+            capture_timestamp=1786060800.25,
+            frame_number=42,
+            minimum_diameter_mm=42.0,
+            normal_maximum_diameter_mm=52.0,
+        )
+        self.assertIsNone(outcome.detection)
+        self.assertEqual(outcome.reason, "below_minimum_size")
+
+    def test_diameter_filter_rejects_missing_measurement(self) -> None:
+        outcome = server_module.select_capture_outcome(
+            instances=[
+                {
+                    "instance_id": 1,
+                    "confidence": 0.90,
+                    "measurement": {
+                        "status": "OK",
+                        "surface": {"center_xyz_m": [0.01, 0.01, 0.40]},
+                    },
+                }
+            ],
+            capture_timestamp=1786060800.25,
+            frame_number=42,
+            minimum_diameter_mm=42.0,
+            normal_maximum_diameter_mm=52.0,
+        )
+        self.assertIsNone(outcome.detection)
+        self.assertEqual(outcome.reason, "no_target_with_valid_diameter")
+
     def test_process_request_maps_camera_failure_to_protocol_error(self) -> None:
         backend = FakeBackend(
             server_module.CameraCaptureError("camera is disconnected")
@@ -265,6 +426,7 @@ class VisionTCPServerTests(unittest.TestCase):
             x_mm=12.4,
             y_mm=-35.1,
             z_mm=428.7,
+            size_class="normal",
         )
         backend = FakeBackend(server_module.CaptureOutcome(detection=detection))
         server = server_module.VisionTCPServer(
@@ -291,6 +453,22 @@ class VisionTCPServerTests(unittest.TestCase):
             self.assertEqual(response["request_id"], "capture-test")
             self.assertEqual(response["frame_id"], "camera_color_optical_frame")
             self.assertEqual(response["position_mm"]["z"], 428.7)
+            self.assertEqual(response["size_class"], "normal")
+            self.assertEqual(
+                set(response),
+                {
+                    "protocol_version",
+                    "type",
+                    "request_id",
+                    "frame_id",
+                    "timestamp",
+                    "target_id",
+                    "confidence",
+                    "position_mm",
+                    "orientation",
+                    "size_class",
+                },
+            )
             self.assertIsNone(response["orientation"])
             self.assertIsNone(response["target_id"])
         finally:
