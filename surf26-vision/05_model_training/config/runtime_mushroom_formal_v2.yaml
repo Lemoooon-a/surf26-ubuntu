@@ -1,0 +1,8 @@
+# Generated locally; regenerate after moving the project.
+path: C:/Users/HR.C/Desktop/Mashroom picking/SURF_26/04_annotation_dataset/datasets/mushroom_formal_v2
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: mushroom

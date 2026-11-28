@@ -1,0 +1,26 @@
+{
+  "depth": {
+    "minimum_m": 0.15,
+    "maximum_m": 1.5,
+    "trim_fraction": 0.1,
+    "minimum_valid_pixels": 80,
+    "minimum_valid_ratio": 0.35
+  },
+  "mask": {
+    "erosion_ratio": 0.04,
+    "minimum_erosion_pixels": 2,
+    "maximum_erosion_pixels": 10,
+    "core_distance_fraction": 0.45
+  },
+  "plane": {
+    "ransac_iterations": 250,
+    "inlier_threshold_m": 0.005,
+    "minimum_inlier_ratio": 0.55,
+    "maximum_rmse_m": 0.006,
+    "maximum_points": 6000,
+    "random_seed": 26
+  },
+  "diameter": {
+    "maximum_contour_points": 700
+  }
+}
