@@ -17,7 +17,7 @@ def main() -> int:
 
     if len(devices) == 0:
         print("未发现 RealSense 设备。")
-        print("请检查 USB-C、USB 3.x 接口、数据线和 Windows 设备管理器。")
+        print("请检查 USB-C、USB 3.x 接口、数据线、设备权限和系统设备列表。")
         return 1
 
     print(f"发现 {len(devices)} 台 RealSense：")
@@ -39,4 +39,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-

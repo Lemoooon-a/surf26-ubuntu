@@ -36,7 +36,7 @@ class RobotRuntimeConfigTests(unittest.TestCase):
                 config.tray_workspace.z_min_mm,
                 config.tray_workspace.z_max_mm,
             ),
-            (100.0, 600.0, 150.0, 800.0, 10.0, 200.0),
+            (100.0, 600.0, 150.0, 800.0, 10.0, 210.0),
         )
         self.assertEqual(
             config.scan_pick.scan_y_positions_mm,
@@ -48,14 +48,14 @@ class RobotRuntimeConfigTests(unittest.TestCase):
                 for pose in config.scan_pick.scan_poses
             ),
             (
-                (150.0, 312.5, 200.0),
-                (150.0, 637.5, 200.0),
-                (350.0, 312.5, 200.0),
-                (350.0, 637.5, 200.0),
+                (150.0, 312.5, 210.0),
+                (150.0, 637.5, 210.0),
+                (350.0, 312.5, 210.0),
+                (350.0, 637.5, 210.0),
             ),
         )
         self.assertTrue(
-            all(pose.z_mm == 200.0 for pose in config.scan_pick.scan_poses)
+            all(pose.z_mm == 210.0 for pose in config.scan_pick.scan_poses)
         )
         tray_workspace = TrayWorkspace(config.tray_workspace)
         for x_mm in (100.0, 600.0):
@@ -70,7 +70,7 @@ class RobotRuntimeConfigTests(unittest.TestCase):
             (99.0, 400.0, 100.0),
             (601.0, 400.0, 100.0),
             (300.0, 400.0, 9.0),
-            (300.0, 400.0, 201.0),
+            (300.0, 400.0, 211.0),
         ):
             with self.subTest(outside_point=point):
                 self.assertFalse(tray_workspace.check_xyz(*point).allowed)
@@ -91,7 +91,7 @@ class RobotRuntimeConfigTests(unittest.TestCase):
                 config.scan_pick.place_pose.z_mm,
                 config.scan_pick.place_pose.yaw_deg,
             ),
-            (150.0, 1000.0, 200.0, 0.0),
+            (150.0, 1000.0, 210.0, 0.0),
         )
         self.assertEqual(
             (
@@ -100,7 +100,7 @@ class RobotRuntimeConfigTests(unittest.TestCase):
                 config.scan_pick.oversized_place_pose.z_mm,
                 config.scan_pick.oversized_place_pose.yaw_deg,
             ),
-            (450.0, 1000.0, 200.0, 0.0),
+            (450.0, 1000.0, 210.0, 0.0),
         )
         self.assertFalse(hasattr(config.scan_pick, "place_approach_height_mm"))
         self.assertTrue(config.recording.enabled)

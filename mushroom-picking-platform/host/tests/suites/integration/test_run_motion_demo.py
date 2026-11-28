@@ -902,7 +902,7 @@ class StartupExecutionTests(unittest.TestCase):
             self.assertIn(message, output)
         self.assertTrue(
             any(
-                "workspace-entry clearance Base Z: 200 mm" in line
+                "workspace-entry clearance Base Z: 210 mm" in line
                 for line in output
             )
         )

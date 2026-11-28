@@ -66,6 +66,15 @@ def parse_arguments() -> argparse.Namespace:
         default=DEFAULT_CONFIG_PATH,
         help="Capture configuration JSON",
     )
+    parser.add_argument(
+        "--headless-captures",
+        type=int,
+        default=0,
+        help=(
+            "Save this many positive captures without opening a window; "
+            "zero keeps the interactive GUI"
+        ),
+    )
     return parser.parse_args()
 
 
@@ -746,6 +755,8 @@ def save_capture(
 
 def main() -> None:
     args = parse_arguments()
+    if args.headless_captures < 0:
+        raise ValueError("--headless-captures must be zero or positive")
     config = load_config(args.config)
     session_name = get_session_name(args.session)
     session_directory = SESSIONS_DIRECTORY / session_name
@@ -838,6 +849,7 @@ def main() -> None:
     )
 
     auto_enabled = False
+    run_saved_count = 0
     last_auto_capture_time = 0.0
     pending_sample_type = "positive"
     last_saved_stem = ""
@@ -951,13 +963,18 @@ def main() -> None:
                     2,
                     cv2.LINE_AA,
                 )
-            cv2.imshow(
-                "SURF_26 | RGB-D Dataset Collection",
-                np.hstack((color_display, depth_display)),
-            )
+            if not args.headless_captures:
+                cv2.imshow(
+                    "SURF_26 | RGB-D Dataset Collection",
+                    np.hstack((color_display, depth_display)),
+                )
 
-            key = cv2.waitKey(1) & 0xFF
-            should_save = False
+            key = (
+                -1
+                if args.headless_captures
+                else cv2.waitKey(1) & 0xFF
+            )
+            should_save = bool(args.headless_captures)
             should_analyze = False
             if key in (ord("s"), ord(" ")):
                 pending_sample_type = "positive"
@@ -1054,6 +1071,12 @@ def main() -> None:
                         )
                 capture_index += 1
                 saved_count += 1
+                run_saved_count += 1
+                if (
+                    args.headless_captures
+                    and run_saved_count >= args.headless_captures
+                ):
+                    break
     finally:
         pipeline.stop()
         cv2.destroyAllWindows()

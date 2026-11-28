@@ -57,9 +57,9 @@ cd host
 尝试唯一工作区中心和 10 mm 有限 fallback。
 
 `INSIDE→INSIDE` 打印一个 `DIRECT`；`OUTSIDE→INSIDE` 打印 `LIFT`、`TRANSIT`、`LOWER`。当前 Robot motion
-envelope 的 workspace-entry 策略是 Base `Z=200 mm` 绝对最低高度，实际过渡高度为当前、目标与
-200 mm 三者中的最高值，并由正式运动学换算
-为 Z 轴目标。当前 TCP 已高于 200 mm 时不会继续上抬，`LIFT` 为零位移检查并直接进入横移。
+envelope 的 workspace-entry 策略是 Base `Z=210 mm` 绝对最低高度，实际过渡高度为当前、目标与
+210 mm 三者中的最高值，并由正式运动学换算
+为 Z 轴目标。TCP 到达 210 mm 时 Z 轴逻辑位置为 `0 mm`，`LIFT` 为零位移检查并直接进入横移。
 输出包含每阶段 Base 位姿、五轴目标、局部
 工作区和 FK 残差。它没有 `--slide-mm`、`--allow-unvalidated-frame-transform` 或 `--execute`；标定
 缺失或未验证会拒绝规划，不会 submit、wait、home、stop、torque enable 或写回标定。
@@ -211,7 +211,7 @@ quit
 ```
 
 `tray_x_mm/tray_y_mm/tray_z_mm` 必须从 `workspace` 显示、且经用户确认的 Base-frame 培养槽范围
-内选择。本机当前确认范围为 X `[100, 600] mm`、Y `[150, 800] mm`、Z `[10, 200] mm`；缺失或
+内选择。本机当前配置范围为 X `[100, 600] mm`、Y `[150, 800] mm`、Z `[10, 210] mm`；缺失或
 未确认配置会在打开硬件前拒绝 CLI 启动。
 
 `workspace` 还会显示 arm-local 单一工作区、startup pose、workspace-entry clearance 和轴/关节

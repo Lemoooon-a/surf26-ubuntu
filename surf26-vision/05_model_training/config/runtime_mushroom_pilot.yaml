@@ -1,8 +1,0 @@
-# Generated locally; regenerate after moving the project.
-path: D:/AASchool/SURF_26/04_annotation_dataset/datasets/mushroom_pilot_v1
-train: images/train
-val: images/val
-test: images/test
-
-names:
-  0: mushroom

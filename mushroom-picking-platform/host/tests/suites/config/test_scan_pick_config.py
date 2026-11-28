@@ -49,8 +49,8 @@ class ScanPickConfigTests(unittest.TestCase):
             ],
         )
         self.assertTrue(all(pose.yaw_deg == 0.0 for pose in profile.scan_poses))
-        self.assertTrue(all(pose.z_mm == 200.0 for pose in profile.scan_poses))
-        self.assertEqual(profile.scan_z_mm, 200.0)
+        self.assertTrue(all(pose.z_mm == 210.0 for pose in profile.scan_poses))
+        self.assertEqual(profile.scan_z_mm, 210.0)
         self.assertEqual(
             (
                 profile.place_pose.x_mm,

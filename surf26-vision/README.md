@@ -19,10 +19,9 @@
 [`06_depth_localization/README.md`](06_depth_localization/README.md)。
 网页配置、构建和启动说明见 [`07_web_frontend/README.md`](07_web_frontend/README.md)。
 
+Ubuntu 22.04、Miniforge、NVIDIA GPU 和 RealSense D435i 的完整部署与逐阶段
+验收说明见 [`UBUNTU_22_04_DEPLOYMENT.md`](UBUNTU_22_04_DEPLOYMENT.md)。
+
 ## 版本管理
 
-源代码使用 Git 进行版本管理，并托管在：
-[GitHub - haor-c/surf26-vision](https://github.com/haor-c/surf26-vision)
-
-模型权重、训练输出、原始数据、虚拟环境和交付压缩包不直接提交到 Git 仓库。
-可运行模型和完整交付包通过 GitHub Release 单独发布。
+视觉源码、正式分割权重和 YOLO 基础模型由工作区根目录的 Ubuntu Git 仓库一起管理。采集数据、其他训练输出以及本机环境保留在各自设备上。克隆和启动方式见 [Ubuntu 部署说明](../README.md)。

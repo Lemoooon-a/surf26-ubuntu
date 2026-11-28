@@ -18,7 +18,7 @@
       "translation_mm": [
         65,
         32.5,
-        194.85
+        104.85
       ],
       "rotation_rpy_deg": [
         180,
@@ -34,8 +34,8 @@
       "tool_camera_validated_at": "2026-08-11T09:31:06Z",
       "tool_camera_validation_method": "operator_confirmed_after_translation_update",
       "tool_camera_target_compensation_camera_mm": [
-        3,
-        3,
+        5,
+        5,
         20
       ],
       "tool_camera_target_compensation_source": "operator_measured_tcp_bias",
@@ -160,7 +160,7 @@
       "validation_fk_provider": "kinematics.five_axis:load_robot_five_axis_kinematics",
       "validation_axis_positions": {
         "slide_mm": 99.99,
-        "z_mm": -20,
+        "z_mm": -20      ,
         "shoulder_deg": 31.999763888888875,
         "elbow_deg": -91.00012500000001,
         "rotation_deg": 58.88671875
@@ -196,20 +196,20 @@
     "y_min_mm": 150,
     "y_max_mm": 800,
     "z_min_mm": 10,
-    "z_max_mm": 200,
+    "z_max_mm": 210,
     "boundary_tolerance_mm": 0.000001,
     "metadata": {
       "validated": true,
       "source": "User-confirmed Base-frame cultivation-tray boundaries: X 100..600 mm, Y 150..800 mm",
       "z_range_definition": "Absolute final TCP height in Base frame; not Z-axis logical position or displacement from Home",
-      "z_range_source": "User-confirmed absolute Base TCP limits; tcp_height_at_z_zero_mm confirmed as 200 mm"
+      "z_range_source": "Operator-confirmed Z Home TCP Base height and absolute upper working height of 210 mm"
     }
   },
   "vision_runtime": {
     "schema_version": 1,
     "validated": true,
     "camera_frame": "camera_color_optical_frame",
-    "host": "172.20.10.10",
+    "host": "127.0.0.1",
     "port": 9000,
     "timeout_s": 8,
     "maximum_message_bytes": 65536,
@@ -241,13 +241,13 @@
     "place_pose": {
       "x_mm": 150,
       "y_mm": 1000,
-      "z_mm": 200,
+      "z_mm": 210,
       "yaw_deg": 0
     },
     "oversized_place_pose": {
       "x_mm": 450,
       "y_mm": 1000,
-      "z_mm": 200,
+      "z_mm": 210,
       "yaw_deg": 0
     },
     "scan_settle_time_s": 0.5,

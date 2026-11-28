@@ -138,12 +138,13 @@ machine protocol v2 提供带 command id 的接受响应与终态 event；Host c
 
 ## 7. 标定与运动学进度
 
-- Shoulder：输出绝对角 `100°` 为逻辑零点，方向 `+1`，范围 `[-65,65]°`。
-- Elbow：输出绝对角 `158°` 为逻辑零点，方向 `-1`，范围 `[-160,160]°`。
-- Rotation：`zero_raw=2130`、方向 `+1`，范围 `[-150,150]°`。
-- Homing 后 startup-safe pose：Base `(400,150,200, yaw=0)`；硬件 Homing 零点和轴标定未改。
+- Shoulder：重新安装后逻辑零位的输出绝对角 `40.646944°`，方向暂沿用 `+1`，范围暂沿用 `[-65,65]°`。
+- Elbow：重新安装后逻辑零位的输出绝对角 `96.903889°`，方向暂沿用 `-1`，范围暂沿用 `[-160,160]°`。
+- Rotation：重新安装后逻辑零位读数 `0x38=4f00`（小端 raw `79`），方向暂沿用 `+1`，范围暂沿用 `[-150,150]°`。
+- 三轴新零位来自 2026-09-19 用户现场只读记录；重新安装后的方向、机械行程和运动安全性尚未复验。
+- Homing 后 startup-safe pose：Base `(400,150,210, yaw=0)`；Slide/Z 硬件 Homing 零点未改，TCP 软件零位高度现配置为 210 mm；旋转轴软件零位更新见上。
 - 单一 arm-local 工作区：X `[100,600] mm`、Y `[150,350] mm`，中心 Y=`250 mm`。
-- 培养槽最终 TCP 目标使用 Base frame 绝对坐标：X `[100,600] mm`、Y `[150,800] mm`、Z `[10,200] mm`。
+- 培养槽最终 TCP 目标使用 Base frame 绝对坐标：X `[100,600] mm`、Y `[150,800] mm`、Z `[10,210] mm`；进入放置区前先回到 Z 轴逻辑 `0 mm`（TCP Base Z=210 mm），任务路径仍需现场安全复验。
 - 五轴 solver 支持 FK/IK、可达性、关节限位过滤、单工作区 Slide 候选与确定性选择；transition planner 对 `INSIDE→INSIDE` 生成 `DIRECT`，对 `OUTSIDE→INSIDE` 生成 `LIFT/TRANSIT/LOWER` 阶段。
 - 真实几何来自 Git 跟踪的 `host/config/robot_geometry.json`，Base 外参来自
   `host/config/robot_runtime.json` 的 `frame_transforms` 区块。数学测试通过不等于机构无碰撞或实机目标正确。

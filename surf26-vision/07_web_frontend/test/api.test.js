@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ApiError, createRobotApi } from "../src/api.js";
+import { ApiError, createRobotApi, SCAN_POSITIONS } from "../src/api.js";
 import {
   getControlAvailability,
   shouldRefreshAxis,
@@ -15,6 +15,10 @@ function response(payload, { ok = true, status = 200 } = {}) {
     text: async () => JSON.stringify(payload),
   };
 }
+
+test("the scan-position selector exposes exactly positions 1 through 4", () => {
+  assert.deepEqual(SCAN_POSITIONS, [1, 2, 3, 4]);
+});
 
 test("TCP plan and execute use the backend BaseTargetRequest shape", async () => {
   const requests = [];
@@ -57,9 +61,9 @@ test("scan-position move uses the configured 1-based position endpoint without a
     return response({ executed: false, plan: {}, message: "Dry run" });
   });
 
-  await api.moveToScanPosition(8);
+  await api.moveToScanPosition(4);
 
-  assert.equal(observed.url, "http://robot.test/api/scan-positions/8/move");
+  assert.equal(observed.url, "http://robot.test/api/scan-positions/4/move");
   assert.equal(observed.options.method, "POST");
   assert.equal(observed.options.body, undefined);
 });
@@ -80,6 +84,24 @@ test("pick-one uses the selected scan-position endpoint without a body", async (
   await api.pickOneAtScanPosition(3);
 
   assert.equal(observed.url, "http://robot.test/api/scan-positions/3/pick-one");
+  assert.equal(observed.options.method, "POST");
+  assert.equal(observed.options.body, undefined);
+});
+
+test("scan-and-pick traverses all configured positions through one bodyless POST", async () => {
+  let observed;
+  const api = createRobotApi("http://robot.test", async (url, options) => {
+    observed = { url, options };
+    return response({
+      result: "completed",
+      visited_scan_positions: [],
+      total_picked: 0,
+    });
+  });
+
+  await api.scanAndPick();
+
+  assert.equal(observed.url, "http://robot.test/api/scan-pick");
   assert.equal(observed.options.method, "POST");
   assert.equal(observed.options.body, undefined);
 });

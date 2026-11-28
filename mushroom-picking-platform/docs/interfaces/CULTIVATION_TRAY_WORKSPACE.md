@@ -8,7 +8,7 @@
 
 用户已于 2026-08-05 明确确认培养槽 Base X/Y/Z 边界，团队共享运行配置保存在 Git 跟踪的
 `host/config/robot_runtime.json` 的 `tray_workspace` 区块。实现仍不提供推测默认值；机械最大可达范围、测试点、
-arm-local 单一工作区与 200 mm 进入工作区安全高度都不是培养槽边界来源；安全高度与当前 Tray
+arm-local 单一工作区与 210 mm 进入工作区过渡高度都不是培养槽边界来源；过渡高度与当前 Tray
 Z 上限数值相同，但配置来源和用途独立。
 
 ## 2. Workspace Layers
@@ -45,7 +45,7 @@ Z 上限数值相同，但配置来源和用途独立。
 ```text
 X: [100, 600] mm
 Y: [150, 800] mm
-Z: [10, 200] mm
+Z: [10, 210] mm
 frame: base
 ```
 
@@ -85,8 +85,8 @@ JSON 的 `metadata.validated` 必须明确为 `true`；`null` 和 `false` 不能
 
 - `DIRECT` 与 `LOWER` 的最终落点等于已通过培养槽检查的请求目标；
 - `LIFT` 与 `TRANSIT` 可以高于培养槽正常 Z 上限，不逐阶段调用 `TrayWorkspace`；
-- clearance 为 `RobotMotionEnvelopeConfig.workspace_entry.clearance_base_z_mm=200 mm` 的绝对 Base TCP
-  Z 最低高度，不是相对增量、Z Home、从 Tray `z_max` 推导的值或 target `+200 mm`；
+- clearance 为 `RobotMotionEnvelopeConfig.workspace_entry.clearance_base_z_mm=210 mm` 的绝对 Base TCP
+  Z 最低高度，对应 Z 轴逻辑 `0 mm`，不是相对增量、从 Tray `z_max` 推导的值或 target `+210 mm`；
 - 所有中间阶段仍受轴软限位、运动包络策略、工作区进入规则及完整 FK 验证约束。
 
 ## 6. CLI

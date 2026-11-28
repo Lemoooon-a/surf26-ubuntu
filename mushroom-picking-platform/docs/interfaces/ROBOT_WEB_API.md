@@ -92,7 +92,7 @@ Return 仅在 execute/READY 启用。当前没有 WebSocket、后台任务队列
 `final_reason`。运行时固定从 Git 跟踪的 `host/config/robot_runtime.json` 的 `scan_pick` 区块
 读取参数；区块缺失或未确认时，整个 Service 在构造硬件 Runtime 前 fail-closed。
 
-四个扫描位统一使用 Base Z=200 mm；该高度也用于视觉抓取的 overhead/lift 和 arm-local
+四个扫描位统一使用 Base Z=210 mm；该高度对应 Z 轴逻辑 `0 mm`，也用于视觉抓取的 overhead/lift 和 arm-local
 工作区进入过渡，不再由 scan-pick JSON 单独配置。X 为 `150/350 mm`，两个 Y 为
 `312.5/637.5 mm`。
 
@@ -107,8 +107,8 @@ Return 仅在 execute/READY 启用。当前没有 WebSocket、后台任务队列
 `final_reason="no_target"`；目标规划被拒绝时返回 HTTP 200，`final_reason` 为
 `target_rejected:<错误类型>`。运动、吸盘或通信故障仍返回错误响应并由 Service 进入 FAULT。
 由于当前没有真空反馈，`picked_count=1` 只表示动作与吸盘命令完成，不表示物理抓取已经验证。
-普通目标放置点为 Base `(150, 1000, 200, 0)`，过大目标放置点为
-Base `(450, 1000, 200, 0)`；视觉 `size_class` 决定放置分流。两个放置点是仅有的 Tray
+普通目标放置点为 Base `(150, 1000, 210, 0)`，过大目标放置点为
+Base `(450, 1000, 210, 0)`；视觉 `size_class` 决定放置分流。两个放置点是仅有的 Tray
 区外放置例外。抓取回撤后直接到达所选点并释放，然后直接返回当前扫描位，不包含放置前后
 回撤。
 

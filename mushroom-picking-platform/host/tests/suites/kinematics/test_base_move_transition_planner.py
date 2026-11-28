@@ -273,9 +273,10 @@ class BaseMoveTransitionPlannerTests(unittest.TestCase):
         )
 
     def test_workspace_entry_at_shared_working_height_has_no_z_stage(self) -> None:
-        current = state_for_point(self.model, 400, 0, -100)
-        target = state_for_point(self.model, 400, 250, -100)
-        plan = self.subject.plan(
+        subject = planner(clearance_base_z_mm=WORKING_HEIGHT_BASE_Z_MM)
+        current = state_for_point(self.model, 400, 0, -90)
+        target = state_for_point(self.model, 400, 250, -90)
+        plan = subject.plan(
             current_state=current,
             base_T_tool_target=self._target(target),
         )

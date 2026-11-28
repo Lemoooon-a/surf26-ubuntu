@@ -505,7 +505,7 @@ class ScanPickOfflineReachabilityTests(unittest.TestCase):
         startup_pose = backend.solver.forward_kinematics_base(backend.axis_state)
         self.assertEqual(
             tuple(round(float(value), 9) for value in startup_pose.translation_mm),
-            (400.0, 150.0, 200.0),
+            (400.0, 150.0, 210.0),
         )
         self.assertAlmostEqual(startup_pose.yaw_deg, 0.0)
         self.assertAlmostEqual(backend.axis_state.slide_mm, 0.0)
@@ -540,13 +540,14 @@ class ScanPickOfflineReachabilityTests(unittest.TestCase):
                     )
                     self.assertTrue(
                         all(
-                            abs(float(stage.base_T_tool_target.translation_mm[2]) - 200.0)
+                            abs(float(stage.base_T_tool_target.translation_mm[2]) - 210.0)
                             <= 1e-9
                             for plan in (place_plan, return_plan)
                             for stage in plan.stages
                         )
                     )
                     place_solution = place_plan.stages[-1].solution
+                    self.assertAlmostEqual(place_solution.z_mm, 0.0)
                     self.assertLessEqual(place_solution.slide_mm, 799.988)
                     self.assertGreaterEqual(place_solution.local_x_mm, 100.0)
                     self.assertLessEqual(place_solution.local_x_mm, 600.0)

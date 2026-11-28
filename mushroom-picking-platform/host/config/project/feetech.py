@@ -70,12 +70,12 @@ FEETECH_MODEL_PROFILES = {
 }
 
 
-# 末端旋转轴当前项目配置。角度限位和速度上限用于调试阶段的安全约束，
-# 最终值仍需随整机负载和机械干涉范围重新验收。
+# 末端旋转轴当前项目配置。zero_raw 为重新安装后的逻辑零位读数。
+# 方向、角度限位和速度上限沿用原配置，需随新安装和整机负载重新验收。
 END_EFFECTOR_ROTATION_CONFIG = SM45BL_C001_PROFILE.make_rotation_config(
     name="end_effector_rotation",
     servo_id=1,
-    zero_raw=2130,
+    zero_raw=79,
     direction_sign=1,
     min_position_rad=math.radians(-150.0),
     max_position_rad=math.radians(150.0),

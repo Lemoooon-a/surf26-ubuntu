@@ -276,7 +276,7 @@ class ConfiguredJointTests(unittest.TestCase):
         for config in (SHOULDER_JOINT_CONFIG, ELBOW_JOINT_CONFIG):
             self.assertEqual(config.gear_ratio, 36.0)
             self.assertAlmostEqual(config.max_velocity_rad_s, math.radians(50))
-        self.assertEqual(SHOULDER_JOINT_CONFIG.encoder_zero_output_deg, 100.0)
+        self.assertEqual(SHOULDER_JOINT_CONFIG.encoder_zero_output_deg, 40.646944)
         self.assertEqual(SHOULDER_JOINT_CONFIG.direction_sign, 1)
         self.assertAlmostEqual(
             SHOULDER_JOINT_CONFIG.min_position_rad, math.radians(-65)
@@ -284,7 +284,7 @@ class ConfiguredJointTests(unittest.TestCase):
         self.assertAlmostEqual(
             SHOULDER_JOINT_CONFIG.max_position_rad, math.radians(65)
         )
-        self.assertEqual(ELBOW_JOINT_CONFIG.encoder_zero_output_deg, 158.0)
+        self.assertEqual(ELBOW_JOINT_CONFIG.encoder_zero_output_deg, 96.903889)
         self.assertEqual(ELBOW_JOINT_CONFIG.direction_sign, -1)
         self.assertAlmostEqual(
             ELBOW_JOINT_CONFIG.min_position_rad, math.radians(-160)
@@ -315,29 +315,31 @@ class ConfiguredJointTests(unittest.TestCase):
 
     def test_shoulder_calibration_maps_measured_angles(self) -> None:
         config = SHOULDER_JOINT_CONFIG
+        zero = config.encoder_zero_output_deg
         self.assertAlmostEqual(
-            resolve_output_angle_to_joint_position(35, config), math.radians(-65)
+            resolve_output_angle_to_joint_position(zero - 65, config), math.radians(-65)
         )
-        self.assertAlmostEqual(resolve_output_angle_to_joint_position(100, config), 0.0)
+        self.assertAlmostEqual(resolve_output_angle_to_joint_position(zero, config), 0.0)
         self.assertAlmostEqual(
-            resolve_output_angle_to_joint_position(165, config), math.radians(65)
+            resolve_output_angle_to_joint_position(zero + 65, config), math.radians(65)
         )
 
     def test_reversed_elbow_calibration_crosses_encoder_wrap(self) -> None:
         config = ELBOW_JOINT_CONFIG
+        zero = config.encoder_zero_output_deg
         self.assertAlmostEqual(
-            resolve_output_angle_to_joint_position(318, config), math.radians(-160)
+            resolve_output_angle_to_joint_position(zero + 160, config), math.radians(-160)
         )
-        self.assertAlmostEqual(resolve_output_angle_to_joint_position(158, config), 0.0)
+        self.assertAlmostEqual(resolve_output_angle_to_joint_position(zero, config), 0.0)
         self.assertAlmostEqual(
-            resolve_output_angle_to_joint_position(358, config), math.radians(160)
+            resolve_output_angle_to_joint_position(zero - 160, config), math.radians(160)
         )
 
     def test_calibrated_limits_reject_outside_output_angles(self) -> None:
         with self.assertRaises(JointPositionOutOfRangeError):
             resolve_output_angle_to_joint_position(180, SHOULDER_JOINT_CONFIG)
         with self.assertRaises(JointPositionOutOfRangeError):
-            resolve_output_angle_to_joint_position(350, ELBOW_JOINT_CONFIG)
+            resolve_output_angle_to_joint_position(270, ELBOW_JOINT_CONFIG)
 
 
 class InitializationTests(unittest.TestCase):

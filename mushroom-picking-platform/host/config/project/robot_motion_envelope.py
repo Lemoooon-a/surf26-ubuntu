@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 import math
 
 
-WORKING_HEIGHT_BASE_Z_MM = 200.0
+WORKING_HEIGHT_BASE_Z_MM = 210.0
 
 
 def _finite(name: str, value: object) -> float:

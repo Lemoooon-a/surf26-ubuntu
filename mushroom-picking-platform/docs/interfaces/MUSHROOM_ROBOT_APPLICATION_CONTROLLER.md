@@ -55,7 +55,7 @@ Camera frame 坐标，也不支持任意 roll/pitch。
 `plan_base_target(BaseToolTarget, enforce_tray_workspace=...)` 是 Robot Service 和 PickPlanner 的统一值对象入口。只有已知的 pre-grasp/retreat 中间高位阶段可设置 `False`；这不会绕过 Base solver、ArmLocalWorkspace、轴/关节限位或 RobotMotionEnvelope。
 
 `startup()` 与 `return_to_startup()` 直接使用专用启动流程。当前 `STARTUP_SAFE_POSE` 为 Base
-`(400,150,200, yaw=0)`；普通 `move_to_base_pose()` 仍必须经过正常任务门禁。
+`(400,150,210, yaw=0)`；普通 `move_to_base_pose()` 仍必须经过正常任务门禁。
 阶段规划产生的 `LIFT`/`TRANSIT` 只受现有轴限位、工作区进入规则和完整 FK 验证约束，不对每个
 阶段重复应用培养槽正常 Z 范围；最终 `DIRECT`/`LOWER` 落点来自已经通过任务门限的目标。
 
@@ -135,12 +135,12 @@ robot = create_mushroom_robot_controller(
 不会各自创建第二份数值。
 
 仓库不提供推测边界。本机已按用户明确输入配置 Base X
-`[100, 600] mm`、Base Y `[150, 800] mm`、Base Z `[10, 200] mm`，并设置
+`[100, 600] mm`、Base Y `[150, 800] mm`、Base Z `[10, 210] mm`，并设置
 `metadata.validated=true`。当前机械臂的边界直接维护在 Git 跟踪的 `config/robot_runtime.json`
 中，变更后必须重新验收。
 配置缺失、仍为 `null` 或未确认时，工厂和真实 CLI 在创建 Runtime、打开硬件前失败关闭。
 
-Base Z `[10, 200] mm` 是最终 TCP 的绝对任务许可高度，不会在运行时自动更新；工具或任务边界
+Base Z `[10, 210] mm` 是最终 TCP 的绝对任务许可高度，不会在运行时自动更新；工具或任务边界
 变化后必须重新测量并人工确认。
 
 构造本身不打开硬件。显式 `startup()` 才由原流程打开 Runtime 并执行对应 READ_ONLY 或 MOTION

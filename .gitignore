@@ -1,0 +1,20 @@
+# Machine-local tools, environments and generated deployments
+/.agents/
+/.aws/
+/.codex/
+/Miniforge*.sh
+/AUDIT_CONVERSATION_EXPORT_*.md
+/release/
+.cache/
+.bootstrap/
+.venv/
+.conda/
+cuda/
+__pycache__/
+*.py[cod]
+*.whl
+node_modules/
+.install.lock
+.env
+.env.*
+!.env.example

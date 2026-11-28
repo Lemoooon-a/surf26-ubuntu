@@ -160,16 +160,16 @@ metadata，既有标定/审计脚本也保留；这些字段不再是 Base-frame
 ### Clearance Height Calculation
 
 ```text
-clearance_base_z = max(current_tcp_base_z, target_tcp_base_z, 200 mm)
+clearance_base_z = max(current_tcp_base_z, target_tcp_base_z, 210 mm)
 ```
 
-200 mm 来自 `config/project/robot_motion_envelope.py` 的当前项目软件安全阶段策略，是 Base 绝对最低高度，
-不是相对当前位置再抬升 200 mm。先在 Base frame
+210 mm 来自 `config/project/robot_motion_envelope.py` 的当前项目软件过渡阶段策略，是 Base 绝对最低高度，
+对应 Z 轴逻辑 `0 mm`，不是相对当前位置再抬升 210 mm。先在 Base frame
 构造该高度，再通过正式几何 helper 求 Z 逻辑位置，不使用固定轴增量。若当前或目标已经高于
-200 mm，则保持两者中较高高度；当前 TCP 已在最高点且高于 200 mm 时，`LIFT` 是零位移验证，
+210 mm，则保持两者中较高高度；当前 TCP 已在最高点 210 mm 时，`LIFT` 是零位移验证，
 随后可直接 `TRANSIT`。要求的安全高度超出 Z 逻辑范围时拒绝整个计划。
 
-200 mm 与当前培养槽 Z 上限数值相同，但来源仍是独立的 motion-envelope 策略。应用层只检查最终任务目标；
+210 mm 与当前培养槽 Z 上限数值相同，但来源仍是独立的 motion-envelope 策略。应用层只检查最终任务目标；
 `LIFT`/`TRANSIT` 不重复执行 Tray 门禁，但仍必须通过本节已有的轴软限位、阶段约束与完整 FK 验证。
 
 `BaseMoveTransitionPlanner` 由装配处显式注入 `RobotMotionEnvelopeConfig`；solver 只持有

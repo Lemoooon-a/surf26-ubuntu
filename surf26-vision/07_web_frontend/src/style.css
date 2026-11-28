@@ -295,7 +295,7 @@ body::before {
 
 .scan-position-grid {
   display: grid;
-  grid-template-columns: repeat(8, minmax(54px, 1fr));
+  grid-template-columns: repeat(4, minmax(54px, 1fr));
   gap: 9px;
 }
 
@@ -389,6 +389,35 @@ input::placeholder { color: #718279; opacity: 1; }
   border-color: #c9cec8;
   background: #e8ece7;
   box-shadow: none;
+}
+
+.button-scan-all {
+  color: #fff;
+  border-color: #176f69;
+  background: linear-gradient(145deg, #2e9c91, #17655f);
+  box-shadow: 0 9px 20px rgba(23, 101, 95, .22), inset 0 1px 0 rgba(255,255,255,.25);
+}
+
+.button-scan-all:hover:not(:disabled) {
+  border-color: #125c57;
+  background: linear-gradient(145deg, #39aaa0, #125c57);
+  box-shadow: 0 12px 24px rgba(23,101,95,.29);
+}
+
+.button-scan-all:disabled {
+  color: #5d6663;
+  border-color: #c9cecc;
+  background: #e8eceb;
+  box-shadow: none;
+}
+
+.scan-action-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.scan-action-row .button-large {
+  min-width: 0;
 }
 
 .workspace .button-secondary {

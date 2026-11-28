@@ -49,7 +49,7 @@ class SM45BLC001ProfileTests(unittest.TestCase):
         self.assertEqual(config.name, "end_effector_rotation")
         self.assertEqual(config.servo_id, 1)
         self.assertEqual(config.counts_per_turn, 4096)
-        self.assertEqual(config.zero_raw, 2130)
+        self.assertEqual(config.zero_raw, 79)
         self.assertEqual(config.direction_sign, 1)
         self.assertAlmostEqual(config.min_position_rad, math.radians(-150.0))
         self.assertAlmostEqual(config.max_position_rad, math.radians(150.0))

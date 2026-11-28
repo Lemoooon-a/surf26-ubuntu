@@ -50,10 +50,10 @@ python .\06_depth_localization\scripts\00_check_rgbd_pairs.py tray01_normal_ligh
 python .\06_depth_localization\scripts\01_measure_saved_rgbd.py tray01_normal_light01 --stem tray01_normal_light01_000001
 ```
 
-默认使用第一版最佳权重：
+默认使用正式 V2 权重路径（权重文件不随 Git 仓库提供）：
 
 ```text
-05_model_training\runs\smoke_cpu_20260725_192824\weights\best.pt
+05_model_training/runs/mushroom_formal_v2_20260809/weights/best.pt
 ```
 
 自定义权重：

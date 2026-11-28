@@ -30,7 +30,7 @@ class RobotMotionEnvelopeConfigTests(unittest.TestCase):
                 z_axis_mm=0.0,
             ),
         )
-        self.assertEqual(WORKING_HEIGHT_BASE_Z_MM, 200.0)
+        self.assertEqual(WORKING_HEIGHT_BASE_Z_MM, 210.0)
         self.assertEqual(
             envelope.workspace_entry.clearance_base_z_mm,
             WORKING_HEIGHT_BASE_Z_MM,

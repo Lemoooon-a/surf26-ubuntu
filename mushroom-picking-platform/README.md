@@ -2,6 +2,8 @@
 
 基于滑轨 SCARA 机械臂的蘑菇采摘平台。
 
+在包含 `surf26-vision` 的完整工作区中，可以从工作区根目录运行 `./start.sh` 同时启动本机视觉、控制 API 和网页，或运行 `./package.sh` 生成 Ubuntu 轻量部署包，在目标机运行 `./install.sh` 安装依赖。详见 [Ubuntu 一体化部署说明](../README.md)。
+
 ## 系统组成
 
 - 滑轨步进电机

@@ -52,8 +52,9 @@ class MG4010MaintenanceTests(unittest.TestCase):
         runtime = self.runtime()
         create.return_value = runtime
         runtime.elbow_joint.config = ELBOW_JOINT_CONFIG
+        output_abs_deg = ELBOW_JOINT_CONFIG.encoder_zero_output_deg + 158.846389
         runtime.elbow_joint.driver.read_single_turn_position.return_value.motor_cycle_deg = (
-            316.846389 * ELBOW_JOINT_CONFIG.gear_ratio
+            output_abs_deg * ELBOW_JOINT_CONFIG.gear_ratio
         )
 
         output = io.StringIO()
@@ -62,7 +63,7 @@ class MG4010MaintenanceTests(unittest.TestCase):
 
         rendered = output.getvalue()
         self.assertIn("logical_position_deg=-158.846389", rendered)
-        self.assertIn("output_abs_deg=316.846389", rendered)
+        self.assertIn(f"output_abs_deg={output_abs_deg:.6f}", rendered)
         self.assertIn("within_limits=true", rendered)
         runtime.elbow_joint.initialize.assert_not_called()
 

@@ -1,5 +1,5 @@
 import "./style.css";
-import { ApiError, robotApi } from "./api.js";
+import { ApiError, robotApi, SCAN_POSITIONS } from "./api.js";
 import {
   getControlAvailability,
   shouldRefreshAxis,
@@ -13,8 +13,6 @@ const AXES = [
   { id: "elbow", label: "Elbow", unit: "deg" },
   { id: "rotation", label: "Rotation", unit: "deg" },
 ];
-
-const SCAN_POSITIONS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const VISION_STREAM_BASE_URL = (
   import.meta.env.VITE_VISION_STREAM_BASE_URL
@@ -143,10 +141,10 @@ document.querySelector("#app").innerHTML = `
               ).join("")}
             </div>
             <p class="scan-position-help">
-              Select a preset, then move to it. Pick One handles one target; Pick All repeats until no target remains.
+              Select a preset, then move to it. Pick One handles one target; Pick All repeats at the selected position. Pick All Positions traverses all four areas.
             </p>
           </div>
-          <div class="action-row">
+          <div class="action-row scan-action-row">
             <button class="button button-primary button-large" id="scan-execute-button" type="button">
               <span class="button-kicker">MOVE TO PRESET</span>
               <span id="scan-execute-label">Select Position</span>
@@ -158,6 +156,10 @@ document.querySelector("#app").innerHTML = `
             <button class="button button-harvest button-large" id="pick-all-button" type="button">
               <span class="button-kicker">CURRENT POSITION</span>
               <span id="pick-all-label">Select Position First</span>
+            </button>
+            <button class="button button-scan-all button-large" id="scan-all-positions-button" type="button">
+              <span class="button-kicker">ALL FOUR POSITIONS</span>
+              <span id="scan-all-positions-label">Pick All Positions</span>
             </button>
           </div>
         </div>
@@ -397,6 +399,8 @@ const elements = {
   pickOneLabel: document.querySelector("#pick-one-label"),
   pickAllButton: document.querySelector("#pick-all-button"),
   pickAllLabel: document.querySelector("#pick-all-label"),
+  scanAllPositionsButton: document.querySelector("#scan-all-positions-button"),
+  scanAllPositionsLabel: document.querySelector("#scan-all-positions-label"),
   scanPositionGrid: document.querySelector("#scan-position-grid"),
   scanSelection: document.querySelector("#scan-selection"),
   tcpChip: document.querySelector("#tcp-chip"),
@@ -454,6 +458,7 @@ elements.scanExecuteButton.addEventListener("click", () => {
 });
 elements.pickOneButton.addEventListener("click", pickOneAtSelectedPosition);
 elements.pickAllButton.addEventListener("click", pickAllVisibleAtSelectedPosition);
+elements.scanAllPositionsButton.addEventListener("click", pickAllPositions);
 elements.scanPositionGrid.addEventListener("click", selectScanPosition);
 elements.axisTabs.addEventListener("click", selectAxis);
 elements.jogForm.addEventListener("submit", submitCustomJog);
@@ -822,6 +827,72 @@ async function pickAllVisibleAtSelectedPosition() {
   }
 }
 
+async function pickAllPositions() {
+  if (pending.scanPick) return;
+  scanPickStopRequested = false;
+  activeScanPickMode = "allPositions";
+  setPending("scanPick", true);
+  setOperationChip(elements.tcpChip, "busy", "SCANNING ALL");
+  setFeedback(
+    "moving",
+    "Picking across all positions",
+    "The Robot Service is traversing all four configured scan positions.",
+  );
+  try {
+    const result = await robotApi.scanAndPick();
+    const visited = Array.isArray(result?.visited_scan_positions)
+      ? result.visited_scan_positions
+      : [];
+    const totalPicked = Number(result?.total_picked ?? 0);
+    const positionSummary = visited
+      .map((position) => {
+        const index = Number(position?.scan_index);
+        const picked = Number(position?.picked_count ?? 0);
+        const reason = String(position?.final_reason ?? "unknown");
+        return `P${Number.isFinite(index) ? index : "?"}: ${picked} (${reason})`;
+      })
+      .join(" · ");
+
+    if (scanPickStopRequested) {
+      setOperationChip(elements.tcpChip, "idle", "STOPPED");
+      setFeedback(
+        "neutral",
+        "All-position picking stopped",
+        `Visited ${visited.length} of ${SCAN_POSITIONS.length} positions and processed ${totalPicked} target${totalPicked === 1 ? "" : "s"}.`,
+      );
+      return;
+    }
+
+    const completed = result?.result === "completed";
+    setOperationChip(
+      elements.tcpChip,
+      completed ? "success" : "error",
+      completed ? "COMPLETE" : "STOPPED",
+    );
+    setFeedback(
+      completed ? "success" : "error",
+      completed ? "All positions complete" : "All-position picking stopped early",
+      `Visited ${visited.length} of ${SCAN_POSITIONS.length} positions · Processed ${totalPicked} target${totalPicked === 1 ? "" : "s"}${positionSummary ? ` · ${positionSummary}` : ""}`,
+    );
+  } catch (error) {
+    if (scanPickStopRequested) {
+      setOperationChip(elements.tcpChip, "idle", "STOPPED");
+      setFeedback(
+        "neutral",
+        "All-position picking stopped",
+        "The scan-pick request ended after the operator sent STOP.",
+      );
+    } else {
+      setOperationChip(elements.tcpChip, "error", "ERROR");
+      showRequestError("All-position picking failed", error);
+    }
+  } finally {
+    activeScanPickMode = null;
+    setPending("scanPick", false);
+    await pollStatus({ forceAxisRefresh: true, forceTcpRefresh: true });
+  }
+}
+
 async function setSuction(action) {
   if (pending.suction) return;
   const turningOn = action === "grip";
@@ -1186,14 +1257,16 @@ function renderControls() {
   elements.executeButton.disabled = !availability.tcpExecute;
   elements.scanExecuteButton.disabled =
     selectedScanPosition === null || !availability.tcpExecute || !scanMoveAllowed;
-  const pickAtPositionAllowed =
-    selectedScanPosition !== null &&
+  const pickOperationAllowed =
     latestStatus?.state === "ready" &&
     latestStatus?.mode === "execute" &&
     latestStatus?.capabilities?.pick_planning === true &&
     !Object.entries(pending).some(([key, value]) => key !== "stop" && key !== "scanPick" && value);
+  const pickAtPositionAllowed =
+    selectedScanPosition !== null && pickOperationAllowed;
   elements.pickOneButton.disabled = !pickAtPositionAllowed || pending.scanPick;
   elements.pickAllButton.disabled = !pickAtPositionAllowed || pending.scanPick;
+  elements.scanAllPositionsButton.disabled = !pickOperationAllowed || pending.scanPick;
   elements.jogMoveButton.disabled = !availability.jog;
   const suctionAvailable =
     availability.suction && latestStatus?.capabilities?.suction_command !== false;
@@ -1225,6 +1298,10 @@ function renderControls() {
     "is-loading",
     pending.scanPick && activeScanPickMode === "all",
   );
+  elements.scanAllPositionsButton.classList.toggle(
+    "is-loading",
+    pending.scanPick && activeScanPickMode === "allPositions",
+  );
   elements.pickOneLabel.textContent = pending.scanPick && activeScanPickMode === "one"
     ? `Picking One at Position ${selectedScanPosition}`
     : selectedScanPosition === null
@@ -1235,6 +1312,10 @@ function renderControls() {
     : selectedScanPosition === null
       ? "Select Position First"
       : `Pick All at Position ${selectedScanPosition}`;
+  elements.scanAllPositionsLabel.textContent =
+    pending.scanPick && activeScanPickMode === "allPositions"
+      ? "Picking All Positions"
+      : "Pick All Positions";
   elements.jogMoveButton.classList.toggle("is-loading", pending.jog);
   elements.pumpOnButton.classList.toggle(
     "is-loading",

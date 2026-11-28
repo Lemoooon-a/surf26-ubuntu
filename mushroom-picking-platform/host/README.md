@@ -564,9 +564,9 @@ group failure/timeout 则复用统一控制器自身的 stop 策略，不重复�
 `config/project/feetech.py` 包含两层配置：`SM45BL_C001_PROFILE` 固化型号、飞特自定义串口协议、
 RS-485 半双工、USB 转换板自动收发切换、115200 baud、12-bit/4096 counts 磁编码器和
 C001 寄存器表；`END_EFFECTOR_ROTATION_CONFIG` 固化当前项目安装参数：ID 1、
-`zero_raw=2130`、`direction_sign=+1`（逻辑正方向为 `+X`）、`-150°..+150°` 当前限位和
-`max_speed_raw=500`。默认位置命令速度同为 500 raw。限位和速度是当前调试配置，仍需
-随最终机构负载完成机械验收。设备 port 不固化，由 `robot_hardware.py` 和 VID/PID 设备发现
+`zero_raw=79`（重新安装后的逻辑零位读数）、`direction_sign=+1`（逻辑正方向为 `+X`）、
+`-150°..+150°` 当前限位和 `max_speed_raw=500`。默认位置命令速度同为 500 raw。
+方向、限位和速度沿用原配置，仍需随重新安装和最终机构负载完成机械验收。设备 port 不固化，由 `robot_hardware.py` 和 VID/PID 设备发现
 解析；写指令 status packet 行为也仍需实机复验。
 
 Feetech backend 维护入口复用正式配置和 runtime 的设备发现，不再接受本机 port 参数：
@@ -590,8 +590,9 @@ cd host
 命令完成后 torque 状态不会自动改变。明确需要下力时使用 `torque-disable --execute
 --confirm-free-motion-risk`；该动作可能使机构自由转动或失去保持力，不是 stop。
 2026-08-03 已在 ID 1 实机完成 ping 和 `0x38` raw-position 只读测试，连续读数均为
-`2047`；随后用户确认逻辑正方向正确，机械零点最终微调为 `zero_raw=2130`。当前
-`±45°` 和 500 raw 已固化为调试约束，最终机械限位和负载安全速度仍待验收。
+`2047`；随后用户确认逻辑正方向正确，机械零点微调为 `zero_raw=2130`。
+2026-09-19 重新安装后，用户在逻辑零位读到 `0x38=4f00`（小端 raw=79），据此更新软件零点。
+当前 `±150°` 和 500 raw 是沿用的调试约束，最终机械限位和负载安全速度仍待重新验收。
 
 ## 顶层 Robot Service
 

@@ -2,8 +2,8 @@
   "schema_version": 1,
   "geometry_confirmed": true,
   "link_lengths_mm": [400, 400],
-  "tcp_height_at_z_zero_mm": 200.0,
+  "tcp_height_at_z_zero_mm": 210.0,
   "metadata": {
-    "notes": "Operator-confirmed Base-frame TCP height at logical Z=0 is 200 mm. Historical Base and Rotation-to-TCP offsets are intentionally not used."
+    "notes": "Operator-confirmed Base-frame TCP height at logical Z=0 is 210 mm. Historical Base and Rotation-to-TCP offsets are intentionally not used."
   }
 }

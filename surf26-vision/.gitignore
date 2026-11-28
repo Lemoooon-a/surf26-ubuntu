@@ -42,7 +42,12 @@
 04_annotation_dataset/datasets/*/images/
 
 # Training runs, checkpoints and evaluation output
-05_model_training/runs/
+05_model_training/runs/*
+!05_model_training/runs/mushroom_formal_v2_20260809/
+05_model_training/runs/mushroom_formal_v2_20260809/*
+!05_model_training/runs/mushroom_formal_v2_20260809/weights/
+05_model_training/runs/mushroom_formal_v2_20260809/weights/*
+05_model_training/config/runtime_*.yaml
 
 # Depth-localization generated results
 06_depth_localization/outputs/*
@@ -66,3 +71,7 @@ delivery/
 # Generated annotation reports and caches
 04_annotation_dataset/datasets/*/reports/
 *.cache
+
+# Models used by the checked-in Ubuntu application and vision workflows
+!05_model_training/runs/mushroom_formal_v2_20260809/weights/best.pt
+!02_yolo_realtime/models/yolo26s-seg.pt

@@ -247,7 +247,7 @@ CORS（Cross-Origin Resource Sharing，跨源资源共享）默认允许：
 {
   "x_mm": 300.0,
   "y_mm": 400.0,
-  "z_mm": 120.0,
+  "z_mm": 210.0,
   "yaw_deg": 0.0
 }
 ```
@@ -358,7 +358,7 @@ STOP 成功路径还会尝试把吸附输出切换为 `idle`。命令成功不�
 {
   "x_mm": 250.0,
   "y_mm": 200.0,
-  "z_mm": 200.0,
+  "z_mm": 210.0,
   "yaw_deg": 0.0,
   "frame_id": "base"
 }

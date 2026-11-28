@@ -1,4 +1,5 @@
 const DEFAULT_API_BASE_URL = "http://127.0.0.1:8000";
+export const SCAN_POSITIONS = Object.freeze([1, 2, 3, 4]);
 
 export class ApiError extends Error {
   constructor(message, { status = 0, type = "NetworkError" } = {}) {
@@ -62,6 +63,7 @@ export function createRobotApi(
       request(`/api/scan-positions/${encodeURIComponent(scanIndex)}/pick-one`, {
         method: "POST",
       }),
+    scanAndPick: () => request("/api/scan-pick", { method: "POST" }),
     returnToStartup: () =>
       request("/api/motion/return-to-startup", { method: "POST" }),
     moveAxisRelative: (axis, delta) =>
